@@ -1,16 +1,16 @@
 import type { Bot, BotState, Batch, OrderInput } from './vendor/agentfun-bot.ts';
 
 export const DEFAULT_PARAMS = {
-  window: 60, maturity: 24, minReserve: 5, minBuyers: 4,
-  minNet: 1.2, maxDominance: 0.55, minRise: 0.025, maxRise: 0.65,
-  acceleration: 0.85, nearHigh: 0.96,
-  entrySol: 0.10, addSol: 0.12, maxCostSol: 0.55,
-  graduationReserve: 65, graduationNet: 0.7,
-  stop: 0.12, trailArm: 0.10, trail: 0.075,
-  maxHold: 240, graduationHold: 900, fadeAfter: 18,
+  window: 90, maturity: 100, minReserve: 15, minBuyers: 8,
+  minNet: 4, maxDominance: 0.35, minRise: 0.08, maxRise: 0.45,
+  acceleration: 1.2, nearHigh: 0.98,
+  entrySol: 0.08, addSol: 0.12, maxCostSol: 0.55,
+  graduationReserve: 60, graduationNet: 2,
+  stop: 0.15, trailArm: 0.18, trail: 0.12,
+  maxHold: 600, graduationHold: 1500, fadeAfter: 45,
   whaleSell: 2.5, whaleFraction: 0.08,
   probeSol: 0.012, probeHold: 8, coverageSlots: 1800,
-  cooldown: 150, maxExposureSol: 3, equityBrake: 0.30,
+  cooldown: 2400, maxExposureSol: 3, equityBrake: 0.30,
 };
 type Params = typeof DEFAULT_PARAMS;
 type Tick = { slot: number; sol: number; buy: boolean; user: string; price: number };
@@ -118,7 +118,7 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
         const exit = brake || ratio <= 1 - p.stop || whale ||
           (life.probe && age >= p.probeHold) ||
           (!graduation && life.best >= 1 + p.trailArm && ratio < life.best * (1 - p.trail)) ||
-          (!graduation && age >= p.fadeAfter && f.recent < -0.3) ||
+          (!graduation && age >= p.fadeAfter && f.recent < -1.5) ||
           age >= (graduation ? p.graduationHold : p.maxHold);
         if (exit) {
           orders.push({ side: 'sell', mint, token_amount: h.token_amount, max_slippage_bps: 1800 });
