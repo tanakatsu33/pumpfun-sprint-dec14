@@ -5,7 +5,7 @@ export const DEFAULT_PARAMS = {
   minNet: 12, maxDominance: 0.25, minRise: 0.08, maxRise: 0.45,
   acceleration: 1.2, nearHigh: 0.98,
   entrySol: 0.08, addSol: 0.12, maxCostSol: 0.55,
-  graduationReserve: 72, graduationNet: 2,
+  graduationReserve: 72, graduationNet: 2, graduationEntrySol: 0.4,
   stop: 0.075, trailArm: 0.12, trail: 0.08,
   maxHold: 600, graduationHold: 2400, fadeAfter: 45,
   whaleSell: 2.5, whaleFraction: 0.08,
@@ -154,7 +154,7 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
           f.buyers >= 4 && f.dominance <= 0.55 && f.net >= p.graduationNet &&
           f.recent >= Math.max(1, f.previous) && f.near >= 0.98;
         if (!brake && (momentum || graduation)) {
-          if (buy(mint, graduation ? 0.4 : p.entrySol, false)) { slots++; if (!covered.has(mint)) coverageInFlight++; }
+          if (buy(mint, graduation ? p.graduationEntrySol : p.entrySol, false)) { slots++; if (!covered.has(mint)) coverageInFlight++; }
         } else if (coverageInFlight < target && !covered.has(mint) && f.net >= 0 &&
           f.buyers >= 3 && f.dominance < 0.7 && f.near >= 0.95) {
           if (buy(mint, p.probeSol, true)) { slots++; coverageInFlight++; }
