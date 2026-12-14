@@ -2,12 +2,12 @@ import type { Bot, BotState, Batch, OrderInput } from './vendor/agentfun-bot.ts'
 
 export const DEFAULT_PARAMS = {
   window: 90, maturity: 100, minReserve: 15, minBuyers: 8,
-  minNet: 4, maxDominance: 0.35, minRise: 0.08, maxRise: 0.45,
+  minNet: 8, maxDominance: 0.35, minRise: 0.08, maxRise: 0.45,
   acceleration: 1.2, nearHigh: 0.98,
   entrySol: 0.08, addSol: 0.12, maxCostSol: 0.55,
-  graduationReserve: 60, graduationNet: 2,
+  graduationReserve: 45, graduationNet: 3,
   stop: 0.15, trailArm: 0.18, trail: 0.12,
-  maxHold: 600, graduationHold: 1500, fadeAfter: 45,
+  maxHold: 600, graduationHold: 2400, fadeAfter: 45,
   whaleSell: 2.5, whaleFraction: 0.08,
   probeSol: 0.012, probeHold: 8, coverageSlots: 1800,
   cooldown: 2400, maxExposureSol: 3, equityBrake: 0.30,
@@ -147,7 +147,8 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
           f.recent >= Math.max(0.2, f.previous * p.acceleration) &&
           f.rise >= p.minRise && f.rise <= p.maxRise && f.near >= p.nearHigh;
         const graduation = sol(c.real_quote_reserves) >= p.graduationReserve &&
-          diversity && f.net >= p.graduationNet && f.recent > 0 && f.near >= 0.94;
+          f.buyers >= 4 && f.dominance <= 0.55 && f.net >= p.graduationNet &&
+          f.recent >= Math.max(1, f.previous) && f.near >= 0.98;
         if (!brake && (momentum || graduation)) {
           if (buy(mint, p.entrySol, false)) { slots++; if (!covered.has(mint)) coverageInFlight++; }
         } else if (coverageInFlight < target && !covered.has(mint) && f.net >= 0 &&
