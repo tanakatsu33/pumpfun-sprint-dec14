@@ -6,7 +6,7 @@ export const DEFAULT_PARAMS = {
   acceleration: 1.2, nearHigh: 0.98,
   entrySol: 0.08, addSol: 0.12, maxCostSol: 0.55,
   graduationReserve: 45, graduationNet: 3,
-  stop: 0.15, trailArm: 0.18, trail: 0.12,
+  stop: 0.075, trailArm: 0.12, trail: 0.08,
   maxHold: 600, graduationHold: 2400, fadeAfter: 45,
   whaleSell: 2.5, whaleFraction: 0.08,
   probeSol: 0.012, probeHold: 8, coverageSlots: 1800,
@@ -142,12 +142,16 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
         if (c.complete || batch.slot - (c.created_slot ?? t.first) < p.maturity ||
           batch.slot - (cooled.get(mint) ?? -1e9) < p.cooldown || sol(c.real_quote_reserves) < p.minReserve) continue;
         const f = flow(t, batch.slot, p.window);
-        const diversity = f.buyers >= p.minBuyers && f.dominance <= p.maxDominance;
+        const buySlots = new Set<number>();
+        for (const tick of t.ticks) if (tick.buy) buySlots.add(tick.slot);
+        const persistent = buySlots.size >= 6 && t.ticks.length > 0 &&
+          batch.slot - t.ticks[0].slot >= p.window * 0.7;
+        const diversity = persistent && f.buyers >= p.minBuyers && f.dominance <= p.maxDominance;
         const momentum = diversity && f.net >= p.minNet && f.recent > 0 &&
           f.recent >= Math.max(0.2, f.previous * p.acceleration) &&
           f.rise >= p.minRise && f.rise <= p.maxRise && f.near >= p.nearHigh;
         const graduation = sol(c.real_quote_reserves) >= p.graduationReserve &&
-          f.buyers >= 4 && f.dominance <= 0.55 && f.net >= p.graduationNet &&
+          persistent && f.buyers >= 4 && f.dominance <= 0.55 && f.net >= p.graduationNet &&
           f.recent >= Math.max(1, f.previous) && f.near >= 0.98;
         if (!brake && (momentum || graduation)) {
           if (buy(mint, p.entrySol, false)) { slots++; if (!covered.has(mint)) coverageInFlight++; }
